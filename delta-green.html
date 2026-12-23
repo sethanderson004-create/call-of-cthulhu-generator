@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Delta Green Agent Generator</title>
+<meta name="description" content="Create a Delta Green Agent step by step or instantly, then play from a digital character sheet with dice, SAN and Bond tracking." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2 15 14H1z' fill='%231f6b45'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    color-scheme: light;
+    --desk: #17352a; --desk-ink: #e6efe8; --desk-dim: #a9c2b3;
+    --paper: #f7f8f3; --field: #ffffff; --band: #dfe7de;
+    --ink: #16201b; --dim: #4c5a52; --rule: #a7b3aa;
+    --green: #1f6b45; --red: #b3261e;
+    --head: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+    --body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --type: "Courier New", Courier, monospace;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--desk); color: var(--desk-ink); font: 16px/1.5 var(--body); padding-bottom: 96px; }
+  main { max-width: 1080px; margin: 0 auto; padding: 20px 16px; }
+  a { color: inherit; }
+  h1, h2, h3 { font-family: var(--head); line-height: 1.1; margin: 0; }
+  h1 { font-size: clamp(32px, 6vw, 48px); }
+  header p { max-width: 62ch; margin: 8px 0 20px; color: var(--desk-dim); }
+  nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; margin-bottom: 20px; }
+
+  button, select, input, textarea { font: inherit; color: var(--ink); }
+  button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 3px; background: var(--field); cursor: pointer; font-weight: 600; }
+  button:hover { border-color: var(--green); color: var(--green); }
+  button.go { background: var(--green); border-color: var(--green); color: #fff; }
+  button.go:hover { background: #17553a; color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.sm { min-height: 34px; padding: 3px 10px; font-size: 14px; }
+  :focus-visible { outline: 3px solid #4aa577; outline-offset: 1px; }
+  input, select, textarea { width: 100%; min-height: 40px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 2px; background: var(--field); }
+  input[type=checkbox] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--red); margin: 0; padding: 0; flex: none; }
+  textarea { min-height: 96px; resize: vertical; display: block; }
+  label > span, .lab { display: block; font-size: 13px; color: var(--dim); margin-bottom: 2px; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 20px 0; }
+  .bar label { flex: 0 1 210px; }
+  .bar label > span { color: var(--desk-dim); }
+  .paper { background: var(--paper); color: var(--ink); padding: clamp(14px, 3vw, 30px); box-shadow: 0 2px 0 #0c1f17, 0 12px 30px rgba(0,0,0,.3); }
+  .paper section { border: 1px solid var(--ink); margin-top: -1px; }
+  .paper h2 { background: var(--band); border-bottom: 1px solid var(--ink); padding: 7px 12px; font-size: 18px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; }
+  .paper h2 small { font: 13px/1.3 var(--body); color: var(--dim); }
+  .in { padding: 12px; }
+  .formhead { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 12px; }
+  .formhead strong { font: 700 26px/1 var(--head); }
+  .stamp { color: var(--red); border: 3px solid var(--red); padding: 3px 10px; font: 700 18px/1.1 var(--head); transform: rotate(-3deg); }
+  .cols { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 0 24px; }
+  .two > section { margin-right: -1px; }
+  .typed, .paper input[type=text], .paper textarea { font-family: var(--type); font-weight: 600; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .stat { border: 1px solid var(--rule); background: var(--field); padding: 8px; text-align: center; }
+  .stat b { font: 700 16px/1 var(--head); display: block; }
+  .stat input, .stat output { display: block; font: 700 30px/1.1 var(--head); text-align: center; border: 0; padding: 4px 0; width: 100%; }
+  .stat button { width: 100%; }
+  .stat .pm { display: flex; gap: 4px; } .stat .pm button { padding: 0; }
+  button.stat { min-height: 0; } button.stat[aria-pressed=true] { outline: 3px solid var(--green); }
+  .stat small { color: var(--dim); font-size: 13px; }
+
+  .track { border: 1px solid var(--rule); background: var(--field); padding: 10px; }
+  .track b { font: 700 16px/1 var(--head); }
+  .track .n { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+  .track .n input { font: 700 28px/1 var(--head); text-align: center; padding: 2px; }
+  .track .n button { flex: 0 0 44px; padding: 0; font-size: 20px; }
+  .track small { font-size: 13px; color: var(--dim); }
+  .alert { border: 2px solid var(--red); color: var(--red); background: #fff; padding: 8px 12px; margin-top: 10px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .santest { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-top: 12px; }
+  .ticks { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 12px; }
+  .ticks > div { display: flex; align-items: center; gap: 8px; }
+
+  .skills { columns: 3 250px; column-gap: 22px; }
+  .skill { break-inside: avoid; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); min-height: 38px; }
+  .skill button { flex: 1; text-align: left; border: 0; background: none; min-height: 36px; padding: 2px 4px; font-weight: 400; line-height: 1.2; }
+  .skill button.sm { border: 1px solid var(--rule); background: var(--field); min-height: 32px; width: 34px; text-align: center; font-weight: 700; }
+  .skill.on button { font-weight: 700; }
+  .skill input[type=number] { width: 58px; flex: none; min-height: 32px; text-align: right; font-weight: 700; padding: 2px 4px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row button, .weapon button { flex: none; min-width: max-content; }
+  .bond .row { flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 8px; } .bond .row input[type=text] { flex: 1 1 100%; }
+  .row input[type=number] { width: 68px; flex: none; }
+  .weapon { display: grid; gap: 8px; grid-template-columns: 2fr 1.6fr 88px 88px 84px auto; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .weapon .btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .weapon .btns label { display: flex; gap: 6px; align-items: center; } .weapon .btns span { margin: 0; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: end; }
+
+  .steps { display: flex; gap: 4px; padding: 0; margin: 0 0 14px; list-style: none; }
+  .steps li { flex: 1; border-top: 5px solid var(--rule); padding-top: 5px; font-size: 14px; color: var(--dim); }
+  .steps li[aria-current] { border-color: var(--green); color: var(--ink); font-weight: 700; } .steps li.done { border-color: var(--green); }
+  .lede { margin: 0 0 12px; max-width: 70ch; }
+  .opts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); margin-bottom: 14px; }
+  .opt { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; font-weight: 400; padding: 10px 12px; }
+  .opt b { display: block; font: 700 18px/1.2 var(--head); } .opt small { display: block; color: var(--dim); font-size: 14px; }
+  .opt[aria-pressed=true] { background: #e0efe5; border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+  .chk { display: flex; align-items: center; gap: 8px; min-height: 40px; } .chk input[type=checkbox] { accent-color: var(--green); }
+  .chk input[type=text] { flex: 1; } .chk > span { flex: 0 1 auto; margin: 0; color: var(--ink); font-size: 16px; } .chk em { margin-left: auto; font-style: normal; font-weight: 700; }
+  .wiz h3 { font-size: 20px; margin: 18px 0 8px; }
+  .prob { color: var(--red); font-weight: 600; margin: 12px 0 0; min-height: 1.5em; }
+
+  #dock { position: fixed; inset: auto 0 0 0; background: #0c1f17; border-top: 3px solid #4aa577; padding: 8px 16px; z-index: 5; }
+  #dock > div { max-width: 1048px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
+  #dock label span { color: var(--desk-dim); margin: 0; }
+  #dock label { flex: none; display: flex; align-items: center; gap: 8px; font-size: 14px; } #dock select { width: 84px; }
+  #last { flex: 1; line-height: 1.3; } #last b { font: 700 20px/1.1 var(--head); display: block; }
+  #last.bad b { color: #ff9b91; } #last.good b { color: #8fe0b2; }
+  #log { max-width: 1048px; margin: 8px auto 0; padding: 8px 0 0 20px; max-height: 30vh; overflow: auto; font-size: 14px; }
+  footer { font-size: 13px; color: var(--desk-dim); margin-top: 24px; max-width: 75ch; }
+
+  @media (max-width: 640px) {
+    .weapon { grid-template-columns: repeat(6, 1fr); } .weapon label { grid-column: span 2; } .weapon label:nth-child(-n+2) { grid-column: span 3; }
+    .steps li { font-size: 13px; } .stats { grid-template-columns: repeat(3, 1fr); }
+    #dock label span { display: none; }
+  }
+  @media print {
+    @page { margin: 10mm; }
+    body { background: #fff; padding: 0; font-size: 11px; }
+    nav, header, .bar, #dock, footer, .paper button:not(.keep), .tools, .santest, .alert { display: none !important; }
+    main, .paper { padding: 0; max-width: none; box-shadow: none; }
+    input, textarea, select { border-color: transparent; min-height: 0; padding: 1px 2px; background: none; }
+    .in { padding: 6px; } .two { grid-template-columns: 1fr 1fr; } .cols:has(.track) { grid-template-columns: repeat(4, 1fr); } .track .n { margin: 0; } .bond .row { flex-wrap: nowrap; padding: 0; } .bond .row input[type=text] { flex: 1; } .skill, .skill button { min-height: 0; } .skill input[type=number] { min-height: 0; } .skills { columns: 3; }
+    .stats { grid-template-columns: repeat(6, 1fr); } .paper h2, .bond, .weapon { break-inside: avoid; break-after: avoid; }
+    .stat input, .track .n input { font-size: 18px; } textarea { min-height: 60px; field-sizing: content; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav><span>Delta Green</span><a href="index.html">Call of Cthulhu investigators →</a></nav>
+  <header>
+    <h1>Agent personnel file</h1>
+    <p>Open a new file step by step or have one drawn up at random, then play straight from the sheet. Click a stat or skill to roll it.</p>
+  </header>
+
+  <div class="bar" id="launch">
+    <button class="go" data-act="start">Create step by step</button>
+    <button data-act="quick">Random Agent</button>
+    <label><span>Profession</span><select id="qProf"><option value="">Any</option></select></label>
+    <label><span>Background</span><select id="qVet"></select></label>
+  </div>
+  <div class="bar" id="files">
+    <label><span>Saved Agents (this browser)</span><select id="roster"></select></label>
+    <button data-act="delete">Delete</button>
+    <button data-act="export">Save to file</button>
+    <button data-act="import">Load file</button>
+    <button data-act="copy">Copy as text</button>
+    <button data-act="print">Print</button>
+    <input type="file" id="file" accept=".json,application/json" hidden />
+  </div>
+
+  <div id="view" class="paper"></div>
+
+  <footer>Unofficial fan-made tool. Delta Green is a trademark of the Delta Green Partnership; this project is not affiliated with or endorsed by them or Arc Dream Publishing. You need the Agent's Handbook for the full rules. Everything stays in your browser.</footer>
+</main>
+<div id="dock"><div>
+  <div id="last" role="status"><b>Ready</b>Rolls appear here.</div>
+  <label><span>Modifier</span><select id="mod" aria-label="Roll modifier">
+    <option value="40">+40%</option><option value="20">+20%</option><option value="0" selected>0</option><option value="-20">−20%</option><option value="-40">−40%</option></select></label>
+  <button class="sm" data-act="log" aria-expanded="false" aria-controls="log">Log</button>
+</div><ol id="log" hidden></ol></div>
+
+<script type="module">
+import * as dg from './src/delta-green.js?v=1';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const opt = (v, label, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(label)}</option>`;
+
+// ---- storage ------------------------------------------------------------
+const KEY = 'delta-green-agents';
+let store = { current: 0, agents: [] };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (Array.isArray(s?.agents)) store = { current: Number(s.current) || 0, agents: s.agents.map(dg.normalizeAgent) };
+} catch { /* first visit, blocked or damaged storage: start clean */ }
+let warned = false;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch { if (!warned) { warned = true; say('Could not save', 'This browser is blocking storage. Use “Save to file” to keep the Agent.', 'bad'); } }
+}
+const agent = () => store.agents[store.current];
+function setAgent(a) { store.agents[store.current] = a; save(); render(); }
+function addAgent(a) { store.agents.push(a); store.current = store.agents.length - 1; draft = null; save(); render(); }
+
+// ---- roll dock ----------------------------------------------------------
+function say(title, detail = '', tone = '', log = false) {
+  const el = $('last');
+  el.className = tone;
+  el.innerHTML = `<b>${esc(title)}</b>${esc(detail)}`;
+  if (log) {
+    $('log').insertAdjacentHTML('afterbegin', `<li>${esc(title)}. ${esc(detail)}</li>`);
+    while ($('log').children.length > 40) $('log').lastChild.remove();
+  }
+}
+const report = (t, d, tone) => say(t, d, tone, true);
+function rollTest(name, value) {
+  const mod = Number($('mod').value);
+  $('mod').value = '0';
+  const r = dg.test(value + mod);
+  report(`${r.label}: ${r.rolled}`, `${name} ${value}%${mod ? ` ${signed(mod)}% = ${r.target}%` : ''}`, r.success ? 'good' : 'bad');
+  return r;
+}
+
+// ---- sheet --------------------------------------------------------------
+const text = (path, label, v) => `<label><span>${label}</span><input type="text" data-path="${path}" value="${esc(v)}"></label>`;
+const area = (path, label, v) => `<label><span>${label}</span><textarea data-path="${path}">${esc(v)}</textarea></label>`;
+const num = (path, v, label, max = 99) => `<input type="number" min="0" max="${max}" inputmode="numeric" data-path="${path}" value="${v}" aria-label="${esc(label)}">`;
+const rm = (what, i, label) => `<button class="sm" data-act="rm" data-list="${what}" data-i="${i}" aria-label="Remove ${esc(label)}">✕</button>`;
+const tracker = (k, label, v, note) => `<div class="track"><b>${label}</b><div class="n">
+  <button data-act="nudge" data-k="${k}" data-by="-1" aria-label="${label} down">−</button>${num(k, v, label)}<button data-act="nudge" data-k="${k}" data-by="1" aria-label="${label} up">+</button></div><small data-out="${k}">${note}</small></div>`;
+const lines = (key, list, label) => list.map((m, i) =>
+  `<div class="row"><input type="text" data-path="${key}.${i}" value="${esc(m)}" aria-label="${label} ${i + 1}">${rm(key, i, label)}</div>`).join('');
+
+/** Text that depends on other fields; refreshed in place while typing. */
+function outputs(a) {
+  const d = dg.derive(a.stats);
+  const max = 99 - (a.skills.find((s) => s.name === 'Unnatural')?.value || 0);
+  return {
+    hp: `of ${d.hpMax}. ${a.hp === 0 ? 'Dead or dying.' : a.hp <= 2 ? 'Unconscious.' : 'Unconscious at 2.'}`,
+    wp: `of ${d.wpMax}. ${a.wp === 0 ? 'Collapsed.' : a.wp <= 2 ? 'Emotional breakdown: −20% to all tests.' : 'Breakdown at 2.'}`,
+    san: `Maximum ${max}.`,
+    bp: a.san <= a.bp ? 'Reached.' : `${a.san - a.bp} SAN away.`,
+    db: `Damage bonus ${signed(d.damageBonus)}`,
+    ...Object.fromEntries(dg.STATS.map((k) => [k, `${a.stats[k] * 5}%`])),
+  };
+}
+const alerts = (a) => a.san === 0
+  ? '<div class="alert">SAN 0: this Agent is permanently insane.</div>'
+  : a.san <= a.bp ? '<div class="alert">Breaking Point reached. Take a disorder, then reset.<button class="sm" data-act="break">Add disorder and reset</button></div>' : '';
+
+function sheetHtml(a) {
+  const o = outputs(a);
+  const boxes = (k, label) => `<div><span>${label}</span>${[1, 2, 3].map((n) =>
+    `<input type="checkbox" data-act="adapt" data-k="${k}" data-n="${n}" aria-label="${label} ${n}"${a[k] >= n ? ' checked' : ''}>`).join('')}${a[k] === 3 ? '<strong>Adapted</strong>' : ''}</div>`;
+  return `
+  <div class="formhead"><strong>Agent documentation sheet</strong><span class="stamp">Eyes only</span></div>
+  <section><h2>Personal data</h2><div class="in cols">
+    ${text('name', 'Name', a.name)}${text('profession', 'Profession', a.profession)}${text('employer', 'Employer', a.employer)}
+    ${text('nationality', 'Nationality', a.nationality)}${text('age', 'Age', a.age)}</div></section>
+  <section><h2>Statistics <small data-out="db">${o.db}</small></h2><div class="in stats">
+    ${dg.STATS.map((k) => `<div class="stat"><b>${k}</b>${num(`stats.${k}`, a.stats[k], dg.STAT_NAMES[k])}
+      <button class="sm keep" data-act="stat" data-k="${k}" aria-label="Roll ${dg.STAT_NAMES[k]}">Roll <span data-out="${k}">${o[k]}</span></button></div>`).join('')}</div></section>
+  <section><h2>Condition</h2><div class="in">
+    <div class="cols">${tracker('hp', 'Hit Points', a.hp, o.hp)}${tracker('wp', 'Willpower', a.wp, o.wp)}${tracker('san', 'Sanity', a.san, o.san)}${tracker('bp', 'Breaking Point', a.bp, o.bp)}</div>
+    <div id="alerts">${alerts(a)}</div>
+    <div class="santest">
+      <label><span>SAN loss if passed</span><input type="text" id="sanOk" value="${esc(san.ok)}"></label>
+      <label><span>If failed</span><input type="text" id="sanBad" value="${esc(san.bad)}"></label>
+      <label><span>Cause</span><select id="sanKind">${opt('unnatural', 'The unnatural', san.kind)}${opt('violence', 'Violence', san.kind)}${opt('helplessness', 'Helplessness', san.kind)}</select></label>
+      <button class="go" data-act="san">Roll SAN test</button></div>
+    <div class="ticks">${boxes('violence', 'Violence')}${boxes('helplessness', 'Helplessness')}</div></div></section>
+  <section><h2>Skills <small>Tick marks a failed use. A failed roll ticks it for you.</small></h2><div class="in">
+    <div class="skills">${a.skills.map((s, i) => ({ s, i })).sort((x, y) => x.s.name.localeCompare(y.s.name)).map(({ s, i }) =>
+      `<div class="skill${s.value > dg.skillBase(s.name) ? ' on' : ''}"><input type="checkbox" data-path="skills.${i}.failed" aria-label="${esc(s.name)} failed"${s.failed ? ' checked' : ''}>
+       <button class="keep" data-act="skill" data-i="${i}">${esc(s.name)}</button>${num(`skills.${i}.value`, s.value, `${s.name} percent`)}</div>`).join('')}</div>
+    <div class="tools"><button data-act="improve">End session: improve ticked skills</button>
+      <label><span>Add a skill</span><input type="text" id="newSkill" placeholder="Craft (Welding)"></label><button data-act="addSkill">Add skill</button></div></div></section>
+  <div class="two"><section class="bond"><h2>Bonds</h2><div class="in">
+    ${a.bonds.map((b, i) => `<div class="row"><input type="text" data-path="bonds.${i}.name" value="${esc(b.name)}" aria-label="Bond ${i + 1}">${num(`bonds.${i}.score`, b.score, `Bond ${i + 1} score`)}
+      <button class="sm" data-act="project" data-i="${i}" title="Lose 1D4 WP and Bond to reduce your last SAN loss by the same amount">Project</button>${rm('bonds', i, 'Bond')}</div>`).join('')}
+    <div class="tools"><button class="sm" data-act="add" data-list="bonds">Add Bond</button></div></div></section>
+  <section><h2>Motivations</h2><div class="in">${lines('motivations', a.motivations, 'Motivation')}
+    <div class="tools"><button class="sm" data-act="add" data-list="motivations">Add motivation</button></div></div></section></div>
+  <section><h2>Disorders</h2><div class="in">${lines('disorders', a.disorders, 'Disorder') || '<p class="lede">None recorded.</p>'}
+    <div class="tools"><button class="sm" data-act="add" data-list="disorders">Add disorder</button></div></div></section>
+  <section><h2>Weapons</h2><div class="in">${a.weapons.map((w, i) => `<div class="weapon">
+      ${text(`weapons.${i}.name`, 'Weapon', w.name)}${text(`weapons.${i}.skill`, 'Skill', w.skill)}${text(`weapons.${i}.damage`, 'Damage', w.damage)}
+      <label><span>Lethality %</span>${num(`weapons.${i}.lethality`, w.lethality, 'Lethality')}</label>${text(`weapons.${i}.range`, 'Range', w.range)}${rm('weapons', i, 'weapon')}
+      <div class="btns"><button class="sm" data-act="attack" data-i="${i}">Attack</button><button class="sm" data-act="damage" data-i="${i}">Damage</button><button class="sm" data-act="lethal" data-i="${i}">Lethality</button>
+      <label><input type="checkbox" data-path="weapons.${i}.melee"${w.melee ? ' checked' : ''}><span>Add damage bonus</span></label></div></div>`).join('')}
+    <div class="tools"><label><span>Add a weapon</span><select id="newWeapon">${dg.WEAPONS.map((w, i) => opt(i, w.name)).join('')}<option value="">Blank</option></select></label><button data-act="addWeapon">Add</button></div></div></section>
+  <section><h2>Remarks</h2><div class="in cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+    ${area('background', 'How Delta Green found you', a.background)}${area('gear', 'Gear', a.gear)}${area('wounds', 'Wounds and ailments', a.wounds)}${area('notes', 'Notes', a.notes)}</div></section>`;
+}
+
+const san = { ok: '0', bad: '1D6', kind: 'unnatural' };
+const NUM_MAX = 99;
+function setPath(obj, path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  keys.reduce((o, k) => o[k], obj)[last] = value;
+}
+function refresh() {
+  const o = outputs(agent());
+  for (const el of $('view').querySelectorAll('[data-out]')) el.textContent = o[el.dataset.out];
+  $('alerts').innerHTML = alerts(agent());
+}
+
+const sheetActs = {
+  stat: (a, d) => rollTest(dg.STAT_NAMES[d.k], a.stats[d.k] * 5),
+  skill: (a, d) => useSkill(a, Number(d.i)),
+  nudge: (a, d) => setAgent({ ...a, [d.k]: Math.min(NUM_MAX, Math.max(0, a[d.k] + Number(d.by))) }),
+  adapt: (a, d) => { const n = Number(d.n); setAgent({ ...a, [d.k]: a[d.k] >= n ? n - 1 : n }); },
+  san(a) {
+    const r = dg.sanTest(a, san);
+    if (!r) return say('Check the SAN loss', 'Use a number or dice, such as 1 or 1D6.', 'bad');
+    const notes = [r.temporary && 'Temporary insanity.', r.broke && 'Breaking Point reached.', r.adapted && `Adapted to ${san.kind}: lose 1D6 ${san.kind === 'violence' ? 'CHA and the same from each Bond' : 'POW'}.`];
+    setAgent(r.agent);
+    report(`${r.auto ? 'Adapted' : `${r.test.label}: ${r.test.rolled}`}, lose ${r.lost} SAN`, [r.auto ? 'Automatic success.' : `Sanity ${a.san}%.`, ...notes].filter(Boolean).join(' '), r.success ? 'good' : 'bad');
+  },
+  break(a) {
+    const taken = dg.DISORDERS.filter((x) => !a.disorders.includes(x));
+    const pick = taken[Math.floor(Math.random() * taken.length)] || 'New disorder';
+    setAgent(dg.resetBreakingPoint({ ...a, disorders: [...a.disorders, pick] }));
+    report(`New disorder: ${pick}`, `Breaking Point is now ${agent().bp}. Edit the disorder if another fits better.`, 'bad');
+  },
+  project(a, d) {
+    const r = dg.projectOntoBond(a, Number(d.i));
+    if (!r) return say('Cannot project', 'You need a recent SAN loss, at least 1 WP and a Bond above 0.', 'bad');
+    setAgent(r.agent);
+    report(`Projected ${r.cost}`, `${a.bonds[d.i].name || 'Bond'} and WP drop by ${r.cost}; SAN loss reduced by ${r.saved}.`);
+  },
+  improve(a) {
+    const r = dg.improveSkills(a);
+    if (!r.gains.length) return say('Nothing to improve', 'No eligible skills are ticked.');
+    setAgent(r.agent);
+    report('Skills improved', r.gains.map((g) => `${g.name} ${g.from} → ${g.to}`).join(', '), 'good');
+  },
+  add(a, d) { setAgent({ ...a, [d.list]: [...a[d.list], d.list === 'bonds' ? { name: '', score: a.stats.CHA } : ''] }); $('view').querySelector(`[data-path^="${d.list}.${a[d.list].length}"]`)?.focus(); },
+  rm: (a, d) => setAgent({ ...a, [d.list]: a[d.list].filter((_, i) => i !== Number(d.i)) }),
+  addSkill(a) {
+    const name = $('newSkill').value.trim();
+    if (!name) return say('Name the skill first', '', 'bad');
+    if (a.skills.some((s) => s.name.toLowerCase() === name.toLowerCase())) return say('Already on the sheet', name, 'bad');
+    setAgent({ ...a, skills: [...a.skills, { name, value: 0, failed: false }] });
+    say('Skill added', `${name} is on the sheet at 0%.`);
+  },
+  addWeapon(a) {
+    const w = dg.WEAPONS[$('newWeapon').value === '' ? -1 : $('newWeapon').value] || { name: '', skill: 'Firearms', damage: '1D6', lethality: 0, range: '', melee: false };
+    setAgent({ ...a, weapons: [...a.weapons, { ...w }] });
+  },
+  attack(a, d) {
+    const w = a.weapons[d.i];
+    const i = a.skills.findIndex((s) => s.name.toLowerCase() === w.skill.trim().toLowerCase());
+    if (i < 0) return say('Unknown skill', `“${w.skill}” is not on the sheet.`, 'bad');
+    useSkill(a, i, w.name);
+  },
+  damage(a, d) {
+    const w = a.weapons[d.i], n = dg.rollDamage(w, a.stats);
+    if (n == null) return say('Check the damage', 'Use dice such as 1D10 or 2D6+1.', 'bad');
+    report(`${n} damage`, `${w.name}, ${w.damage}${w.melee ? `, bonus ${signed(dg.damageBonus(a.stats.STR))}` : ''}`);
+  },
+  lethal(a, d) {
+    const w = a.weapons[d.i];
+    if (!w.lethality) return say('No lethality rating', `Set one for ${w.name || 'this weapon'} first.`, 'bad');
+    const r = dg.rollLethality(w.lethality);
+    report(r.lethal ? `Lethal: ${r.rolled}` : `${r.damage} damage`, `${w.name}, lethality ${w.lethality}%, rolled ${r.rolled}`, r.lethal ? 'bad' : '');
+  },
+};
+function useSkill(a, i, via) {
+  const s = a.skills[i];
+  if (s.value === 0) return say('Cannot attempt', `${s.name} is at 0%.`, 'bad');
+  const r = rollTest(via ? `${via} (${s.name})` : s.name, s.value);
+  if (!r.success && !s.failed && s.name !== 'Unnatural') setAgent({ ...a, skills: a.skills.map((x, j) => (j === i ? { ...x, failed: true } : x)) });
+}
+
+// ---- wizard -------------------------------------------------------------
+let draft = null, step = 0, picked = null;
+const STEPS = ['Statistics', 'Profession', 'Bonus skills', 'History', 'Identity'];
+const prof = () => dg.professionByName(draft.profession);
+function problems() {
+  if (step === 0) return dg.statProblems(draft);
+  if (step === 1) return dg.professionProblems(draft);
+  if (step === 2) { const n = dg.BONUS_PICKS - draft.bonus.length; return n ? [`${n} bonus ${n === 1 ? 'pick' : 'picks'} left.`] : []; }
+  if (step === 3 && draft.veteran === 'hard' && draft.hard.length !== 4) return [`Choose four skills (${draft.hard.length} chosen).`];
+  return step === 4 && !draft.name.trim() ? ['Give the Agent a name.'] : [];
+}
+function start() {
+  draft = { ...dg.randomDraft(), method: 'roll', stats: dg.rollStats(), profession: '', choices: [], specs: {}, bonus: [], hard: [], veteran: '' };
+  step = 0; picked = null; render(); $('view').scrollIntoView();
+}
+const pressed = (b) => `aria-pressed="${!!b}"`;
+
+const stepHtml = [
+  () => `<p class="lede">Roll 4D6 and drop the lowest, take a set array, or spend ${dg.STAT_POINTS} points. ${draft.method === 'points' ? '' : 'Choose two stats to swap their scores.'}</p>
+    <div class="tools" style="margin-bottom:14px"><button data-act="wRoll" ${pressed(draft.method === 'roll')}>${draft.method === 'roll' ? 'Roll again' : 'Roll 4D6'}</button>
+      ${dg.STAT_ARRAYS.map((x, i) => `<button data-act="wArray" data-i="${i}">${x.name}: ${x.values.join(', ')}</button>`).join('')}
+      <button data-act="wPoints">Spend points</button></div>
+    <div class="stats">${dg.STATS.map((k) => draft.method === 'points'
+      ? `<div class="stat"><b>${k}</b><output>${draft.stats[k]}</output><div class="pm"><button data-act="wStat" data-k="${k}" data-by="-1" aria-label="${k} down">−</button><button data-act="wStat" data-k="${k}" data-by="1" aria-label="${k} up">+</button></div><small>${dg.STAT_NAMES[k]}</small></div>`
+      : `<button class="stat" data-act="wSwap" data-k="${k}" ${pressed(picked === k)}><b>${k}</b><output>${draft.stats[k]}</output><small>${dg.STAT_NAMES[k]}</small></button>`).join('')}</div>
+    ${(() => { const d = dg.derive(draft.stats); return `<p>HP ${d.hpMax}, WP ${d.wpMax}, SAN ${d.sanStart}, Breaking Point ${d.sanStart - d.wpMax}, damage bonus ${signed(d.damageBonus)}, starting Bond score ${draft.stats.CHA}</p>`; })()}`,
+  () => {
+    const p = prof();
+    const spec = (id, s) => {
+      const t = dg.skillType(s.name);
+      return `<input type="text" list="sp-${t.replace(/\W/g, '')}" data-spec="${id}" value="${esc(draft.specs[id])}" aria-label="${esc(t)} specialty">`;
+    };
+    const label = (id, s) => `<span>${esc(dg.skillType(s.name) + (s.name.includes('(?)') ? '' : s.name.slice(dg.skillType(s.name).length)))}</span>${s.name.includes('(?)') ? spec(id, s) : ''}<em>${s.value}%</em>`;
+    return `<div class="opts">${dg.PROFESSIONS.map((x) => `<button class="opt" data-act="wProf" data-k="${esc(x.name)}" ${pressed(x === p)}><b>${esc(x.name)}</b><small>${esc(x.blurb)}</small><small>${x.stats.join(', ')}; ${x.bonds} Bonds</small></button>`).join('')}</div>
+    ${p ? `<h3 id="profSkills">${esc(p.name)}: professional skills</h3><div class="two">${p.skills.map((s, i) => `<div class="chk">${label(`f${i}`, s)}</div>`).join('')}</div>
+      ${p.choices.map((c, g) => `<h3>Choose ${c.n} (${(draft.choices[g] || []).length} chosen)</h3><div class="two">${c.from.map((s, i) => {
+        const on = (draft.choices[g] || []).includes(i);
+        const off = !on && (draft.choices[g] || []).length >= c.n;
+        return `<div class="chk"><input type="checkbox" data-act="wChoice" data-g="${g}" data-i="${i}" aria-label="${esc(s.name)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${label(`c${g}.${i}`, s)}</div>`;
+      }).join('')}</div>`).join('')}
+      ${Object.entries(dg.SPECIALTIES).map(([t, v]) => `<datalist id="sp-${t.replace(/\W/g, '')}">${v.map((x) => opt(x, x)).join('')}</datalist>`).join('')}` : ''}`;
+  },
+  () => {
+    const skills = dg.draftSkills(draft);
+    return `<p class="lede">Add 20% to a skill eight times. You can raise the same skill more than once, up to ${dg.PROFESSION_CAP}%. The Unnatural cannot be raised. <strong>${dg.BONUS_PICKS - draft.bonus.length} left.</strong></p>
+    <div class="tools" style="margin-bottom:12px"><button data-act="wBonusAuto">Pick for me</button><button data-act="wBonusClear">Clear</button>
+      <label><span>Add a specialty</span><select id="exType">${Object.keys(dg.SPECIALTIES).map((t) => opt(t, t)).join('')}</select></label>
+      <label><span>Such as</span><input type="text" id="exName" placeholder="Photography"></label><button data-act="wExtra">Add</button></div>
+    <div class="skills">${[...skills].sort((a, b) => a[0].localeCompare(b[0])).filter(([n]) => n !== 'Unnatural').map(([n, v]) => {
+      const times = draft.bonus.filter((b) => b === n).length;
+      return `<div class="skill${v > dg.skillBase(n) ? ' on' : ''}"><button style="flex:none" class="sm" data-act="wBonus" data-k="${esc(n)}" data-by="-1" aria-label="Lower ${esc(n)}"${times ? '' : ' disabled'}>−</button><span style="flex:1">${esc(n)}</span><b>${v}%</b><button style="flex:none" class="sm" data-act="wBonus" data-k="${esc(n)}" data-by="1" aria-label="Raise ${esc(n)}"${draft.bonus.length >= dg.BONUS_PICKS || v >= dg.PROFESSION_CAP ? ' disabled' : ''}>+</button></div>`;
+    }).join('')}</div>`;
+  },
+  () => `<p class="lede">Most new Agents start whole. You can choose to start as a damaged veteran instead.</p>
+    <div class="opts">${dg.VETERANS.map((v) => `<button class="opt" data-act="wVet" data-k="${v.id}" ${pressed(draft.veteran === v.id)}><b>${v.name}</b><small>${v.effect}</small></button>`).join('')}</div>
+    ${draft.veteran === 'hard' ? `<h3>Four skills gain 10%</h3><div class="skills">${[...dg.draftSkills(draft)].filter(([n]) => n !== 'Unnatural' && n !== 'Occult').sort((a, b) => a[0].localeCompare(b[0])).map(([n, v]) => {
+      const on = draft.hard.includes(n);
+      return `<div class="chk skill"><input type="checkbox" data-act="wHard" data-k="${esc(n)}" aria-label="${esc(n)}"${on ? ' checked' : ''}${!on && draft.hard.length >= 4 ? ' disabled' : ''}><span>${esc(n)}</span><em>${v}%</em></div>`;
+    }).join('')}</div>` : ''}
+    ${draft.veteran === 'unnatural' ? `<label><span>Disorder</span><select data-draft="disorder">${dg.DISORDERS.map((x) => opt(x, x, draft.disorder)).join('')}</select></label>` : ''}`,
+  () => `<div class="cols">${[['name', 'Name'], ['age', 'Age'], ['employer', 'Employer'], ['nationality', 'Nationality']].map(([k, l]) =>
+      `<label><span>${l}</span><input type="text" data-draft="${k}" value="${esc(draft[k])}"></label>`).join('')}</div>
+    <div class="tools"><button class="sm" data-act="wName">New name</button><button class="sm" data-act="wStory">New Bonds, motivations and recruitment</button></div>
+    <h3>Bonds</h3>${Array.from({ length: dg.bondCount(draft) }, (_, i) => `<div class="row"><input type="text" data-draft="bonds.${i}" value="${esc(draft.bonds[i])}" aria-label="Bond ${i + 1}"></div>`).join('')}
+    <h3>Motivations</h3>${draft.motivations.map((m, i) => `<div class="row"><input type="text" data-draft="motivations.${i}" value="${esc(m)}" aria-label="Motivation ${i + 1}"></div>`).join('')}
+    <h3>How Delta Green found you</h3><textarea data-draft="recruitment" aria-label="Recruitment">${esc(draft.recruitment)}</textarea>`,
+];
+
+function wizardHtml() {
+  return `<div class="wiz"><ol class="steps">${STEPS.map((s, i) => `<li class="${i < step ? 'done' : ''}"${i === step ? ' aria-current="step"' : ''}>${s}</li>`).join('')}</ol>
+    ${stepHtml[step]()}<p class="prob" id="prob" role="alert"></p>
+    <div class="tools"><button data-act="wBack">${step ? 'Back' : 'Cancel'}</button><button class="go" id="next" data-act="wNext">${step === STEPS.length - 1 ? 'Open the file' : 'Next'}</button></div></div>`;
+}
+function gate() { const p = problems(); $('prob').textContent = p[0] || ''; $('next').disabled = p.length > 0; }
+
+// Changing profession invalidates bonus picks; changing skills may orphan some.
+function tidyBonus() {
+  const known = dg.draftSkills({ ...draft, bonus: [] });
+  const kept = [];
+  for (const b of draft.bonus) if (known.has(b) && dg.draftSkills({ ...draft, bonus: kept }).get(b) < dg.PROFESSION_CAP) kept.push(b);
+  draft.bonus = kept;
+  draft.hard = draft.hard.filter((n) => known.has(n));
+}
+const toggle = (list, x) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+const wizardActs = {
+  wRoll() { draft.method = 'roll'; draft.stats = dg.rollStats(); picked = null; },
+  wArray(d) { draft.method = 'array'; draft.stats = Object.fromEntries(dg.STATS.map((k, i) => [k, dg.STAT_ARRAYS[d.i].values[i]])); picked = null; },
+  wPoints() { draft.method = 'points'; draft.stats = Object.fromEntries(dg.STATS.map((k) => [k, dg.STAT_POINTS / 6])); },
+  wStat(d) { const v = draft.stats[d.k] + Number(d.by); if (v >= dg.STAT_MIN && v <= dg.STAT_MAX) draft.stats[d.k] = v; },
+  wSwap(d) {
+    if (picked && picked !== d.k) { [draft.stats[picked], draft.stats[d.k]] = [draft.stats[d.k], draft.stats[picked]]; picked = null; }
+    else picked = picked ? null : d.k;
+  },
+  wProf(d) {
+    if (draft.profession === d.k) return;
+    draft.profession = d.k; const p = prof();
+    Object.assign(draft, { choices: p.choices.map(() => []), specs: dg.randomSpecs(p), bonus: [], extra: [], hard: [], employer: p.employers[Math.floor(Math.random() * p.employers.length)] });
+    story();
+    requestAnimationFrame(() => $('profSkills')?.scrollIntoView({ block: 'start' }));
+  },
+  wChoice(d) { draft.choices[d.g] = toggle(draft.choices[d.g], Number(d.i)).sort((a, b) => a - b); tidyBonus(); },
+  wBonus(d) {
+    if (d.by === '1') draft.bonus.push(d.k); else draft.bonus.splice(draft.bonus.lastIndexOf(d.k), 1);
+  },
+  wBonusAuto() { draft.bonus = dg.randomBonus(draft); },
+  wBonusClear() { draft.bonus = []; },
+  wExtra() {
+    const s = $('exName').value.trim();
+    if (!s) return say('Name the specialty first', '', 'bad');
+    const n = `${$('exType').value} (${s})`;
+    if ([...dg.draftSkills(draft).keys()].some((k) => k.toLowerCase() === n.toLowerCase())) return say('Already listed', n, 'bad');
+    draft.extra.push(n);
+  },
+  wVet(d) { draft.veteran = d.k; },
+  wHard(d) { draft.hard = toggle(draft.hard, d.k); },
+  wName() { draft.name = dg.rollName(); },
+  wStory() { story(); },
+  wBack() { if (step) step--; else draft = null; },
+  wNext() {
+    if (problems().length) return;
+    if (step === 1) tidyBonus();
+    if (step === STEPS.length - 1) { addAgent(dg.buildAgent(draft)); $('view').scrollIntoView(); return; }
+    step++; $('view').scrollIntoView();
+  },
+};
+function story() {
+  const f = dg.randomDraft({ profession: draft.profession });
+  Object.assign(draft, { bonds: f.bonds, motivations: f.motivations, recruitment: f.recruitment });
+}
+
+// ---- page actions -------------------------------------------------------
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent';
+const pageActs = {
+  start,
+  quick() { addAgent(dg.makeAgent({ profession: $('qProf').value, veteran: $('qVet').value })); },
+  delete() {
+    if (!confirm(`Delete ${agent().name || 'this Agent'} from this browser?`)) return;
+    store.agents.splice(store.current, 1);
+    store.current = Math.max(0, store.current - 1);
+    if (store.agents.length) { save(); render(); } else ensure();
+  },
+  export() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(agent(), null, 2)], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: `${slug(agent().name)}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  import() { $('file').click(); },
+  async copy() {
+    try { await navigator.clipboard.writeText(dg.agentText(agent())); say('Copied', 'The sheet is on your clipboard as text.', 'good'); }
+    catch { say('Copy blocked', 'Your browser refused clipboard access. Try “Save to file”.', 'bad'); }
+  },
+  print() { window.print(); },
+  log(d, el) { $('log').hidden = !$('log').hidden; el.setAttribute('aria-expanded', String(!$('log').hidden)); },
+};
+
+// ---- render and events --------------------------------------------------
+const focusKey = (el) => el && $('view').contains(el) ? (el.id ? `#${el.id}` : [...el.attributes].filter((x) => x.name.startsWith('data-') && x.name !== 'data-out').map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('')) : '';
+function render() {
+  const key = focusKey(document.activeElement);
+  const a = agent();
+  $('launch').hidden = !!draft;
+  $('files').hidden = !!draft;
+  $('view').innerHTML = draft ? wizardHtml() : sheetHtml(a);
+  if (draft) gate();
+  $('roster').innerHTML = store.agents.map((x, i) => opt(i, x.name || 'Unnamed Agent', store.current)).join('');
+  if (key) $('view').querySelector(key)?.focus({ preventScroll: true });
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const d = el.dataset;
+  if (pageActs[d.act]) pageActs[d.act](d, el);
+  else if (wizardActs[d.act]) { wizardActs[d.act](d); render(); }
+  else sheetActs[d.act]?.(agent(), d);
+  ensure();
+});
+/** There is always a sheet to look at. */
+function ensure() { if (!store.agents.length) { store.current = 0; addAgent(dg.makeAgent()); } }
+
+$('view').addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'sanOk') san.ok = el.value;
+  else if (el.id === 'sanBad') san.bad = el.value;
+  else if (el.id === 'sanKind') san.kind = el.value;
+  else if (el.dataset.path) {
+    const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.min(NUM_MAX, Math.max(0, Math.round(Number(el.value) || 0))) : el.value;
+    setPath(agent(), el.dataset.path, v);
+    if (el.dataset.path === 'name') $('roster').selectedOptions[0].textContent = v || 'Unnamed Agent';
+    save(); refresh();
+  } else if (el.dataset.spec) { draft.specs[el.dataset.spec] = el.value.trim(); gate(); }
+  else if (el.dataset.draft) { setPath(draft, el.dataset.draft, el.value); gate(); }
+});
+// Out-of-range numbers are clamped as typed; show the stored value on leaving.
+$('view').addEventListener('change', (e) => {
+  const p = e.target.dataset.path;
+  if (p && e.target.type === 'number') e.target.value = p.split('.').reduce((o, k) => o[k], agent());
+});
+$('roster').addEventListener('change', (e) => { store.current = Number(e.target.value); save(); render(); });
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const raw = JSON.parse(await f.text());
+    if (raw?.kind !== 'delta-green-agent') throw new Error('wrong kind');
+    addAgent(dg.normalizeAgent(raw));
+    say('Agent loaded', agent().name, 'good');
+  } catch { say('Could not load that file', 'Choose a .json file saved from this page.', 'bad'); }
+});
+
+$('qProf').insertAdjacentHTML('beforeend', dg.PROFESSIONS.map((p) => opt(p.name, p.name)).join(''));
+$('qVet').innerHTML = dg.VETERANS.map((v) => opt(v.id, v.name)).join('') + opt('random', 'Any');
+store.current = Math.min(Math.max(0, store.current), Math.max(0, store.agents.length - 1));
+if (store.agents.length) render(); else ensure();
+</script>
+</body>
+</html>

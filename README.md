@@ -23,7 +23,22 @@ can twist against the player.
 No build step, no framework, no server — plain ES modules and a single HTML
 file. Every roll happens locally in your browser.
 
-## What it generates
+## Delta Green
+
+`delta-green.html` ([live](https://sethanderson004-create.github.io/call-of-cthulhu-generator/delta-green.html))
+does the same for **Delta Green** Agents, and adds a digital sheet to play from:
+
+- **Creation**: 4D6-drop-lowest, preset arrays or 72-point buy; 18 professions
+  with optional skills and specialties; eight +20% bonus picks; damaged-veteran
+  backgrounds; Bonds, motivations and a recruitment story. Or one click for a
+  random Agent.
+- **Digital sheet**: every field is editable and autosaved in your browser.
+  Click a stat or skill to roll it (with modifiers, criticals and fumbles).
+  Handles SAN tests, Breaking Point, adaptation, projecting onto Bonds, weapon
+  damage and lethality, and end-of-session skill improvement.
+- **Several Agents** at once, with JSON save/load, copy as text, and print.
+
+## What it generates (Call of Cthulhu)
 
 - **Characteristics** — STR, CON, SIZ, DEX, APP, INT, POW, EDU rolled on the
   7e scale (`3d6×5` and `(2d6+6)×5`), each shown with its half/fifth values.
@@ -50,6 +65,9 @@ browser and all randomness flows through an injectable RNG.
 | --- | --- |
 | `src/cthulhu.js` | Pure generation engine — dice, characteristics, derived attributes, occupations, names, backstory tables, `makeInvestigator()`. |
 | `index.html` | The eldritch-themed UI (all CSS/JS inline; imports only the engine). |
+| `src/delta-green.js` | Pure Delta Green engine: professions, creation, validation, and table rules (SAN, damage, improvement). |
+| `delta-green.html` | Delta Green creation wizard and digital sheet. |
+| `test/delta-green.test.mjs` | Tests for the Delta Green engine. |
 | `test/cthulhu.test.mjs` | Property tests: dice ranges, 7e damage-bonus boundaries, derived-attribute formulas, occupation bounds, deterministic seeded output. |
 
 ### Using the engine directly
@@ -78,4 +96,5 @@ are no dependencies to install.
 
 MIT — see [`LICENSE`](./LICENSE). *Call of Cthulhu* is a trademark of
 Chaosium Inc.; this is an unofficial, fan-made tool, not affiliated with or
-endorsed by Chaosium. No game text is reproduced.
+endorsed by Chaosium. *Delta Green* is a
+trademark of the Delta Green Partnership; likewise unofficial. No game text is reproduced.
